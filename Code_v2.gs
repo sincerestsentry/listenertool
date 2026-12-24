@@ -94,7 +94,9 @@ function saveRequest(folder, text) {
   const found = folder.getFilesByName(name);
   const file = found.hasNext() ? found.next() : folder.createFile(name, toCsv([header]), MimeType.CSV);
   const rows = Utilities.parseCsv(file.getBlob().getDataAsString('UTF-8'));
-  if (!rows.length) rows.push(header);
+  if (!rows.length) rows.push(header.slice());
+  while (rows[0].length < header.length) rows[0].push(header[rows[0].length]);
+  rows.slice(1).forEach(function(row) { while (row.length < header.length) row.push(''); });
   rows.push([new Date().toISOString(), /^[=+\-@]/.test(text) ? "'" + text : text, repo,
     repo + '/blob/main/context.md', repo + '/blob/main/main_search_page.html', repo + '/blob/main/Code_v2.gs']);
   file.setContent(toCsv(rows));
