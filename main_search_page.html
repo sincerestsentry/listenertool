@@ -21,20 +21,10 @@ p{margin:4px 0;color:var(--mute)}.lift b{font-size:1.5rem;color:var(--hot)}
 dl{margin:8px 0 0}dl div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:4px 0}
 dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums}
 textarea,input{box-sizing:border-box;width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
-form{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.request-form label{flex:1 1 190px;color:var(--mute)}.request-form .wide{flex-basis:100%}.request-form input{margin-top:4px;background:var(--card)}form button{align-self:end}label{display:block}</style></head><body>
+form{display:flex;gap:8px;flex-wrap:wrap}form input{flex:1;min-width:200px;width:auto;background:var(--card)}label{display:block}</style></head><body>
 <header><h1>Main search page</h1>
-<form id="ask" class="request-form">
-<label class="wide">What should the agent find?<input id="q" placeholder="e.g. breakout skincare videos, emerging pop artists" required></label>
-<label>Social platforms<input id="sources" value="TikTok" placeholder="TikTok, Instagram, YouTube"></label>
-<label>Search terms / topics<input id="terms" placeholder="beauty, pop music, wellness"></label>
-<label>Region<input id="region" value="United States"></label>
-<label>Look back<input id="days" type="number" min="1" max="365" value="90"> days</label>
-<label>Minimum followers<input id="followers" type="number" min="0" value="5000"></label>
-<label>Minimum view increase<input id="lift" type="number" min="0" value="200"> % above baseline</label>
-<label>Maximum results<input id="limit" type="number" min="1" max="500" value="75"></label>
-<label class="wide">Accounts or terms to exclude<input id="exclude" placeholder="Optional"></label>
-<button>Build search request</button></form>
-<div id="out" hidden><p>This opens ChatGPT with your request prefilled. Press Send in the new chat to run it with Firecrawl. The page also logs the request and GitHub file references to Drive when connected.</p><textarea id="msg" rows="8" readonly></textarea><button type="button" id="send">Send to ChatGPT</button><button type="button" id="download">Download request JSON</button></div>
+<form id="ask"><input id="q" aria-label="What should Claude search for?" placeholder="Ask for new content, such as skincare routines" required><button>Request search</button></form>
+<div id="out" hidden><p>Paste this into your chat with Claude to start the search:</p><textarea id="msg" rows="2" readonly></textarea><button type="button" id="copy">Copy message</button></div>
 <p><button type="button" id="connect">Connect to Drive</button> <span id="sync" role="status"></span></p>
 <nav aria-label="Filter by category"></nav>
 <p><label>Show <select id="st"><option value="All">all videos</option><option value="">unmarked</option><option>Accepted</option><option>Rejected</option></select></label></p>
@@ -46,21 +36,18 @@ form{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.request-form label{fl
 const URL_='https://script.google.com/macros/s/AKfycbxCvwbao_UsArpmGVA2QzdSbd-LSabNbX3jL9FcMnsXkRnUPQT5NHN0VZgqI68Sxh51ug/exec',$=s=>document.querySelector(s);
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let saved=true;const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){saved=false}};
-let key=read('main-key'),local=read('main-local')||{},pending=read('main-pending')||{},request=read('main-request')||'',seeded=!!read('main-seeded'),cat='All',busy=false;
+let key=read('main-key'),local=read('main-local')||{},pending=read('main-pending')||{},request=read('main-request')||'',cat='All',busy=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const num=v=>v===''||v==null?'Not reported':Number(v).toLocaleString('en-US');
 const STATS=[['Followers','Followers'],['Views','Views'],['Usual views','Baseline avg views'],['Likes','Likes'],['Comments','Comments'],['Shares','Shares'],['Reposts','Reposts'],['Saves','Saves'],['Engagement','Engagement (likes+comments+shares)'],['Usual engagement','Baseline avg engagement'],['Posts compared','Videos in baseline']];
 const cards=()=>[...document.querySelectorAll('article')];
 const keep=()=>{write('main-local',local);write('main-pending',pending);write('main-request',request)};
-function add(r){const post=String(r['Video URL']||''),id=post.split('?')[0].split('/').filter(Boolean).pop()||post;
-if(!post||cards().some(x=>x.dataset.id===id))return;
+function add(r){const id=String(r['Video URL']).split('/').pop();
+if(!/^\d+$/.test(id)||document.querySelector(`article[data-id="${id}"]`))return;
 const c=r['Category (search term)'],a=document.createElement('article');a.dataset.id=id;a.dataset.cat=c;
-const eng=r['Engagement increase %'];let embed='';
-try{const u=new URL(post),host=u.hostname.toLowerCase();if(host.endsWith('tiktok.com'))embed=`<iframe src="https://www.tiktok.com/player/v1/${encodeURIComponent(id)}" title="TikTok video by ${esc(r.Account)}" loading="lazy" allow="fullscreen; encrypted-media" allowfullscreen></iframe>`;
-else if(host==='youtu.be'||host.endsWith('youtube.com')){const vid=host==='youtu.be'?u.pathname.slice(1):u.searchParams.get('v');if(vid)embed=`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(vid)}" title="Video by ${esc(r.Account)}" loading="lazy" allow="fullscreen; encrypted-media" allowfullscreen></iframe>`}}
-catch(e){}
-a.innerHTML=`${embed||`<p><a href="${esc(post)}" target="_blank" rel="noopener">Open video on its platform</a></p>`}
-<h2>${esc(r['No.'])}. <a href="${esc(post)}" target="_blank" rel="noopener">${esc(r.Account)}</a></h2>
+const eng=r['Engagement increase %'];
+a.innerHTML=`<iframe src="https://www.tiktok.com/player/v1/${id}" title="TikTok video by ${esc(r.Account)}" loading="lazy" allow="fullscreen; encrypted-media" allowfullscreen></iframe>
+<h2>${esc(r['No.'])}. <a href="https://www.tiktok.com/${encodeURI(r.Account)}/video/${id}" target="_blank" rel="noopener">${esc(r.Account)}</a></h2>
 <p>${esc(c)}, posted ${esc(r['Date posted (UTC)'])}</p>
 <p class="lift"><b>+${num(r['View increase %'])}%</b> views<br><b>${Number(eng)>0?'+':''}${num(eng)}%</b> engagement</p>
 <div class="mark"><button type="button" data-m="Accepted">Accept</button><button type="button" data-m="Rejected">Reject</button></div>
@@ -80,9 +67,9 @@ function change(id,part){local[id]={...local[id],...part};pending[id]={...pendin
 const say=t=>$('#sync').textContent=t;
 async function sync(){if(!key){say('Not connected. Select Connect to save to Drive.');return}if(busy)return;busy=true;
 const sent=JSON.stringify(pending),req=request;say('Saving…');let again=false;
-try{const r=await(await fetch(URL_,{method:'POST',body:JSON.stringify({key,changes:JSON.parse(sent),request:req,initialRows:seeded?[]:DATA})})).json();
+try{const r=await(await fetch(URL_,{method:'POST',body:JSON.stringify({key,changes:JSON.parse(sent),request:req})})).json();
 if(!r.ok)throw new Error(r.error);
-if(!r.rows)throw new Error('the script is the old version, so update it and deploy a new version');\nif(!seeded){seeded=true;write('main-seeded',true)}
+if(!r.rows)throw new Error('the script is the old version, so update it and deploy a new version');
 for(const[id,v]of Object.entries(JSON.parse(sent)))if(JSON.stringify(pending[id])===JSON.stringify(v))delete pending[id];
 if(request===req)request='';
 local={};r.rows.forEach(x=>{local[String(x['Video URL']).split('/').pop()]={d:x.Decision,f:x.Feedback}});
@@ -97,11 +84,10 @@ $('main').onclick=e=>{const m=e.target.dataset.m;if(!m)return;const a=e.target.c
 change(a.dataset.id,{d:a.dataset.mark===m?'':m});paint(a);show()};
 $('main').onchange=e=>{if(e.target.tagName==='TEXTAREA')change(e.target.closest('article').dataset.id,{f:e.target.value})};
 $('#connect').onclick=()=>{const k=prompt('Passcode you set in the script');if(!k)return;key=k;write('main-key',k);sync()};
-$('#ask').onsubmit=e=>{e.preventDefault();const spec={query:$('#q').value.trim(),platforms:$('#sources').value.split(',').map(x=>x.trim()).filter(Boolean),terms:$('#terms').value.trim(),region:$('#region').value.trim(),lookback_days:Number($('#days').value),min_followers:Number($('#followers').value),min_view_increase_percent:Number($('#lift').value),max_results:Number($('#limit').value),exclude:$('#exclude').value.trim(),requested_at:new Date().toISOString()};
-if(!spec.query)return;request=JSON.stringify(spec);keep();
-$('#msg').value='Search request (JSON):\n'+JSON.stringify(spec,null,2)+'\n\nGitHub repository context: https://github.com/sincerestsentry/listenertool (context.md, main_search_page.html, Code_v2.gs). Follow the CSV schema and workflow in those files. ChatGPT / Firecrawl instructions: Run this search using the connected Firecrawl tools. Search the requested public social platforms and verify each video URL. Collect available metrics, creator follower count, posting date, and a recent-post baseline where possible. Keep only results meeting the follower and view-increase thresholds. Do not invent missing metrics; leave unavailable fields blank. Return a concise findings summary and a CSV with these columns: No., Category (search term), Account, Followers, Video URL, Date posted (UTC), Views, Likes, Comments, Shares, Reposts, Saves, Baseline avg views, View increase %, Engagement (likes+comments+shares), Baseline avg engagement, Engagement increase %, Videos in baseline, Increase tier. If this session can access the connected social listening Drive folder, save the CSV as main_search_results_YYYYMMDD.csv there so the page imports it into main_search.csv; otherwise attach the CSV in your reply.';
-$('#out').hidden=false;sync()};
-$('#send').onclick=()=>{const url='https://chatgpt.com/?q='+encodeURIComponent($('#msg').value);const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.click();$('#send').textContent='ChatGPT opened — press Send there'};
-$('#download').onclick=()=>{const data={request:JSON.parse(request),instructions:$('#msg').value};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='social-search-request.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('#ask').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;request=q;keep();
+const msg=`Search TikTok for: ${q}. Use the same rules as before and add the results to my main search page.`;
+$('#msg').value=msg;$('#out').hidden=false;sync()};
+$('#copy').onclick=()=>{$('#msg').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+$('#copy').textContent=ok?'Copied':'Press Ctrl+C or Cmd+C'};
 DATA.forEach(add);nav();show();sync();
 </script></body></html>
