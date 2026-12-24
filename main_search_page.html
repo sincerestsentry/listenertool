@@ -52,12 +52,15 @@ const num=v=>v===''||v==null?'Not reported':Number(v).toLocaleString('en-US');
 const STATS=[['Followers','Followers'],['Views','Views'],['Usual views','Baseline avg views'],['Likes','Likes'],['Comments','Comments'],['Shares','Shares'],['Reposts','Reposts'],['Saves','Saves'],['Engagement','Engagement (likes+comments+shares)'],['Usual engagement','Baseline avg engagement'],['Posts compared','Videos in baseline']];
 const cards=()=>[...document.querySelectorAll('article')];
 const keep=()=>{write('main-local',local);write('main-pending',pending);write('main-request',request)};
-function add(r){const id=String(r['Video URL']).split('/').pop();
-if(!/^\d+$/.test(id)||document.querySelector(`article[data-id="${id}"]`))return;
+function add(r){const post=String(r['Video URL']||''),id=post.split('?')[0].split('/').filter(Boolean).pop()||post;
+if(!post||cards().some(x=>x.dataset.id===id))return;
 const c=r['Category (search term)'],a=document.createElement('article');a.dataset.id=id;a.dataset.cat=c;
-const eng=r['Engagement increase %'];
-a.innerHTML=`<iframe src="https://www.tiktok.com/player/v1/${id}" title="TikTok video by ${esc(r.Account)}" loading="lazy" allow="fullscreen; encrypted-media" allowfullscreen></iframe>
-<h2>${esc(r['No.'])}. <a href="https://www.tiktok.com/${encodeURI(r.Account)}/video/${id}" target="_blank" rel="noopener">${esc(r.Account)}</a></h2>
+const eng=r['Engagement increase %'];let embed='';
+try{const u=new URL(post),host=u.hostname.toLowerCase();if(host.endsWith('tiktok.com'))embed=`<iframe src="https://www.tiktok.com/player/v1/${encodeURIComponent(id)}" title="TikTok video by ${esc(r.Account)}" loading="lazy" allow="fullscreen; encrypted-media" allowfullscreen></iframe>`;
+else if(host==='youtu.be'||host.endsWith('youtube.com')){const vid=host==='youtu.be'?u.pathname.slice(1):u.searchParams.get('v');if(vid)embed=`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(vid)}" title="Video by ${esc(r.Account)}" loading="lazy" allow="fullscreen; encrypted-media" allowfullscreen></iframe>`}}
+catch(e){}
+a.innerHTML=`${embed||`<p><a href="${esc(post)}" target="_blank" rel="noopener">Open video on its platform</a></p>`}
+<h2>${esc(r['No.'])}. <a href="${esc(post)}" target="_blank" rel="noopener">${esc(r.Account)}</a></h2>
 <p>${esc(c)}, posted ${esc(r['Date posted (UTC)'])}</p>
 <p class="lift"><b>+${num(r['View increase %'])}%</b> views<br><b>${Number(eng)>0?'+':''}${num(eng)}%</b> engagement</p>
 <div class="mark"><button type="button" data-m="Accepted">Accept</button><button type="button" data-m="Rejected">Reject</button></div>
