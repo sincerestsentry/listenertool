@@ -96,6 +96,6 @@ function saveRequest(folder, text) {
   file.setContent(toCsv(rows));
 }
 function idOf(value) { return String(value || '').split('/').pop().split('?')[0]; }
-function toCsv(rows) { return rows.map(function(r) { return r.map(quote).join(','); }).join('\\r\\n'); }
-function quote(value) { const s = String(value == null ? '' : value); return /[",\\r\\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
+function toCsv(rows) { return rows.map(function(r) { return r.map(quote).join(','); }).join('\r\n'); }
+function quote(value) { const s = String(value == null ? '' : value); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
 function reply(value) { return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON); }
