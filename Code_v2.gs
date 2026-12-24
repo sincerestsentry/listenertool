@@ -63,7 +63,7 @@ function doPost(e) {
         row[decisionCol] = value.d; changed = true;
       }
       if (typeof value.f === 'string') {
-        const safe = /^[=+\\-@]/.test(value.f) ? "'" + value.f : value.f;
+        const safe = /^[=+\-@]/.test(value.f) ? "'" + value.f : value.f;
         if (row[feedbackCol] !== safe) { row[feedbackCol] = safe; changed = true; }
       }
     });
@@ -92,7 +92,7 @@ function saveRequest(folder, text) {
   const found = folder.getFilesByName(name);
   const file = found.hasNext() ? found.next() : folder.createFile(name, toCsv([['Requested (UTC)','Search request']]), MimeType.CSV);
   const rows = Utilities.parseCsv(file.getBlob().getDataAsString('UTF-8'));
-  rows.push([new Date().toISOString(), /^[=+\\-@]/.test(text) ? "'" + text : text]);
+  rows.push([new Date().toISOString(), /^[=+\-@]/.test(text) ? "'" + text : text]);
   file.setContent(toCsv(rows));
 }
 function idOf(value) { return String(value || '').split('/').pop().split('?')[0]; }
