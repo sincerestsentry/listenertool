@@ -89,10 +89,14 @@ function getMainCsv(folder) {
 }
 function saveRequest(folder, text) {
   const name = 'search_requests.csv';
+  const repo = 'https://github.com/sincerestsentry/listenertool';
+  const header = ['Requested (UTC)','Search request','Repository','Context file','Search page','Apps Script'];
   const found = folder.getFilesByName(name);
-  const file = found.hasNext() ? found.next() : folder.createFile(name, toCsv([['Requested (UTC)','Search request']]), MimeType.CSV);
+  const file = found.hasNext() ? found.next() : folder.createFile(name, toCsv([header]), MimeType.CSV);
   const rows = Utilities.parseCsv(file.getBlob().getDataAsString('UTF-8'));
-  rows.push([new Date().toISOString(), /^[=+\-@]/.test(text) ? "'" + text : text]);
+  if (!rows.length) rows.push(header);
+  rows.push([new Date().toISOString(), /^[=+\-@]/.test(text) ? "'" + text : text, repo,
+    repo + '/blob/main/context.md', repo + '/blob/main/main_search_page.html', repo + '/blob/main/Code_v2.gs']);
   file.setContent(toCsv(rows));
 }
 function idOf(value) { return String(value || '').split('/').pop().split('?')[0]; }
