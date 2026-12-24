@@ -21,6 +21,15 @@ function doPost(e) {
     rows.slice(1).forEach(function(r) { if (r[urlCol]) seen[idOf(r[urlCol])] = true; });
     let changed = false;
 
+    // Seed the standalone main-search CSV with the clips already shown on the page.
+    (req.initialRows || []).forEach(function(r) {
+      const videoUrl = r['Video URL'] || '';
+      if (!videoUrl || seen[idOf(videoUrl)]) return;
+      const newRow = head.map(function(name) { return r[name] || ''; });
+      if (noCol >= 0) newRow[noCol] = String(rows.length);
+      rows.push(newRow); seen[idOf(videoUrl)] = true; changed = true;
+    });
+
     // Import crawler output files. The crawler saves its result as main_search_results*.csv in this folder.
     const files = folder.getFiles();
     while (files.hasNext()) {
