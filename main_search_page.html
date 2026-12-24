@@ -46,7 +46,7 @@ form{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.request-form label{fl
 const URL_='https://script.google.com/macros/s/AKfycbxCvwbao_UsArpmGVA2QzdSbd-LSabNbX3jL9FcMnsXkRnUPQT5NHN0VZgqI68Sxh51ug/exec',$=s=>document.querySelector(s);
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let saved=true;const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){saved=false}};
-let key=read('main-key'),local=read('main-local')||{},pending=read('main-pending')||{},request=read('main-request')||'',cat='All',busy=false;
+let key=read('main-key'),local=read('main-local')||{},pending=read('main-pending')||{},request=read('main-request')||'',seeded=!!read('main-seeded'),cat='All',busy=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const num=v=>v===''||v==null?'Not reported':Number(v).toLocaleString('en-US');
 const STATS=[['Followers','Followers'],['Views','Views'],['Usual views','Baseline avg views'],['Likes','Likes'],['Comments','Comments'],['Shares','Shares'],['Reposts','Reposts'],['Saves','Saves'],['Engagement','Engagement (likes+comments+shares)'],['Usual engagement','Baseline avg engagement'],['Posts compared','Videos in baseline']];
@@ -77,9 +77,9 @@ function change(id,part){local[id]={...local[id],...part};pending[id]={...pendin
 const say=t=>$('#sync').textContent=t;
 async function sync(){if(!key){say('Not connected. Select Connect to save to Drive.');return}if(busy)return;busy=true;
 const sent=JSON.stringify(pending),req=request;say('Saving…');let again=false;
-try{const r=await(await fetch(URL_,{method:'POST',body:JSON.stringify({key,changes:JSON.parse(sent),request:req})})).json();
+try{const r=await(await fetch(URL_,{method:'POST',body:JSON.stringify({key,changes:JSON.parse(sent),request:req,initialRows:seeded?[]:DATA})})).json();
 if(!r.ok)throw new Error(r.error);
-if(!r.rows)throw new Error('the script is the old version, so update it and deploy a new version');
+if(!r.rows)throw new Error('the script is the old version, so update it and deploy a new version');\nif(!seeded){seeded=true;write('main-seeded',true)}
 for(const[id,v]of Object.entries(JSON.parse(sent)))if(JSON.stringify(pending[id])===JSON.stringify(v))delete pending[id];
 if(request===req)request='';
 local={};r.rows.forEach(x=>{local[String(x['Video URL']).split('/').pop()]={d:x.Decision,f:x.Feedback}});
@@ -96,7 +96,7 @@ $('main').onchange=e=>{if(e.target.tagName==='TEXTAREA')change(e.target.closest(
 $('#connect').onclick=()=>{const k=prompt('Passcode you set in the script');if(!k)return;key=k;write('main-key',k);sync()};
 $('#ask').onsubmit=e=>{e.preventDefault();const spec={query:$('#q').value.trim(),platforms:$('#sources').value.split(',').map(x=>x.trim()).filter(Boolean),terms:$('#terms').value.trim(),region:$('#region').value.trim(),lookback_days:Number($('#days').value),min_followers:Number($('#followers').value),min_view_increase_percent:Number($('#lift').value),max_results:Number($('#limit').value),exclude:$('#exclude').value.trim(),requested_at:new Date().toISOString()};
 if(!spec.query)return;request=JSON.stringify(spec);keep();
-$('#msg').value='Search request (JSON):\\n'+JSON.stringify(spec,null,2)+'\\n\\nAgent instructions: Use available social crawling/search tools to find public videos matching this request. Verify URLs and collect available metrics, creator follower count, posting date, and a recent-post baseline where possible. Keep only results meeting the follower and view-increase thresholds. Do not invent missing metrics; leave them blank. Save a UTF-8 CSV named main_search_results_YYYYMMDD.csv in the social listening folder with these columns: No., Category (search term), Account, Followers, Video URL, Date posted (UTC), Views, Likes, Comments, Shares, Reposts, Saves, Baseline avg views, View increase %, Engagement (likes+comments+shares), Baseline avg engagement, Engagement increase %, Videos in baseline, Increase tier. Then refresh this page to import the rows into main_search.csv.';
+$('#msg').value='Search request (JSON):\n'+JSON.stringify(spec,null,2)+'\n\nAgent instructions: Use available social crawling/search tools to find public videos matching this request. Verify URLs and collect available metrics, creator follower count, posting date, and a recent-post baseline where possible. Keep only results meeting the follower and view-increase thresholds. Do not invent missing metrics; leave them blank. Save a UTF-8 CSV named main_search_results_YYYYMMDD.csv in the social listening folder with these columns: No., Category (search term), Account, Followers, Video URL, Date posted (UTC), Views, Likes, Comments, Shares, Reposts, Saves, Baseline avg views, View increase %, Engagement (likes+comments+shares), Baseline avg engagement, Engagement increase %, Videos in baseline, Increase tier. Then refresh this page to import the rows into main_search.csv.';
 $('#out').hidden=false;sync()};
 $('#copy').onclick=()=>{$('#msg').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
 $('#copy').textContent=ok?'Copied':'Press Ctrl+C or Cmd+C'};
